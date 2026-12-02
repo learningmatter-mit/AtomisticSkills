@@ -129,6 +129,8 @@ jobs:
           - { runner: ubuntu-24.04-arm, venv: reactot, torch: cu130 }
           # Research stacks, pinned to their verified environments. The
           # generative ones are x86_64-only (aarch64 uses the generative image).
+          # msms is excluded while the DGL wheel URL in its lock is unreachable:
+          # https://github.com/dmlc/dgl/issues/7935
           - { runner: ubuntu-24.04, venv: mattergen, torch: cu130 }
           - { runner: ubuntu-24.04, venv: mattergen, torch: cu126 }
           - { runner: ubuntu-24.04, venv: adit, torch: cu130 }
@@ -136,7 +138,6 @@ jobs:
           - { runner: ubuntu-24.04, venv: diffcsp, torch: cu130 }
           - { runner: ubuntu-24.04, venv: diffcsp, torch: cu126 }
           - { runner: ubuntu-24.04, venv: reactot, torch: cu130 }
-          - { runner: ubuntu-24.04, venv: msms, torch: cu130 }
           - { runner: ubuntu-24.04, venv: scd, torch: cu130 }
           - { runner: ubuntu-24.04, venv: scd, torch: cu126 }
     env:
