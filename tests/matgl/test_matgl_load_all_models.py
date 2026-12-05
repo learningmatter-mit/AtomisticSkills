@@ -1,17 +1,25 @@
 """
-Test that every pretrained model matgl lists loads, the way the matgl MCP
-server loads it (MatGLWrapper, which allowlists what the checkpoints pickle).
+Test that every pretrained model published for MatGL loads through the
+matgl MCP server's wrapper, which allowlists checkpoint types.
 
 Run in: venv/run mlip python -m pytest tests/matgl/test_matgl_load_all_models.py
 """
 
 import pytest
-import matgl
+from huggingface_hub import HfApi
 
 from src.utils.mlips.matgl.matgl_wrapper import MatGLWrapper
 
 
-ALL_MODELS = matgl.get_available_pretrained_models()
+# The organization also publishes checkpoints for other libraries. Select by
+# the declared library so broken checkpoints advertised for MatGL still fail.
+ALL_MODELS = sorted(
+    model.id.split("/", 1)[1]
+    for model in HfApi().list_models(author="materialyze", expand=["library_name"])
+    if model.library_name == "matgl"
+)
+if not ALL_MODELS:
+    raise RuntimeError("No MatGL models found in the materialyze Hugging Face catalog")
 
 
 @pytest.mark.parametrize("model_name", ALL_MODELS)
