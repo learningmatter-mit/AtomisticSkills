@@ -2,14 +2,13 @@ import argparse
 import os
 import sys
 from pymatgen.core import Composition
-from pymatgen.entries.computed_entries import ComputedEntry
 from pymatgen.analysis.phase_diagram import PhaseDiagram
 from mp_api.client import MPRester
 
 sys.path.append(
     os.path.abspath(os.path.join(os.path.dirname(__file__), "../../scripts"))
 )
-from calculate_ecw import get_electrochemical_window
+from calculate_ecw import window_for_entries
 
 if __name__ == "__main__":
     argparse.ArgumentParser(
@@ -121,16 +120,20 @@ if __name__ == "__main__":
                 is_exact = True
 
             if target_entry:
-                hull_e = pd.get_hull_energy(target_entry.composition)
-                if target_entry.energy > hull_e:
-                    target_entry = ComputedEntry(
-                        target_entry.composition, hull_e - 1e-5
-                    )
-
-                v_red, v_ox = get_electrochemical_window(target_entry, pd, "Li")
+                # Table 1 reports the pseudo-stability window of metastable phases
+                # (energy shifted onto the hull), so request that convention here.
+                window = window_for_entries(
+                    entries, target_entry, "Li", pseudo_stability=True
+                )
+                v_red, v_ox = (
+                    window["reduction_voltage_V"],
+                    window["oxidation_voltage_V"],
+                )
 
                 rep_str = f"[{data['reported'][0]:.2f}, {data['reported'][1]:.2f}]"
-                calc_str = f"[{v_red:.2f}, {v_ox:.2f}]"
+                calc_str = (
+                    "no window" if v_red is None else f"[{v_red:.2f}, {v_ox:.2f}]"
+                )
                 status = (
                     "Exact" if is_exact else "Approx (dist: {:.2f})".format(best_dist)
                 )

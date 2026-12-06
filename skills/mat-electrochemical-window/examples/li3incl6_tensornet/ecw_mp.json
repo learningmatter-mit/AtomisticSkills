@@ -1,0 +1,23 @@
+{
+  "target_id": "mp-676109",
+  "target_formula": "Li3InCl6",
+  "mobile_ion": "Li",
+  "energy_above_hull_meV_atom": 0.0,
+  "decomposition": [
+    "Li3InCl6"
+  ],
+  "reduction_voltage_V": 2.657218455833335,
+  "oxidation_voltage_V": 4.321555056666665,
+  "window_width_V": 1.6643366008333302,
+  "reduction_products": [
+    "InCl2",
+    "LiCl"
+  ],
+  "oxidation_products": [
+    "Cl2",
+    "InCl3"
+  ],
+  "stable": true,
+  "pseudo_stability": false,
+  "competing_entry_count": 40
+}

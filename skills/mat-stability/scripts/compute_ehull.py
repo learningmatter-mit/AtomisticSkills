@@ -2,7 +2,8 @@
 Compute energy above hull (E_hull) using pymatgen phase diagram analysis.
 
 Usage:
-    python compute_ehull.py --hull_manifest hull_entries.json --relaxed_dir relaxed/ --target_material LiFePO4
+    python compute_ehull.py --hull_manifest hull_structures/hull_entries.json --relaxed_dir relaxed/ --target_id target
+    python compute_ehull.py --hull_manifest hull_structures/hull_entries.json --relaxed_dir relaxed/ --target_material LiFePO4
 
 Requirements:
     - Environment: cpu (run with: venv/run cpu python ...)
@@ -21,19 +22,12 @@ from pymatgen.analysis.phase_diagram import PhaseDiagram
 from pymatgen.io.ase import AseAtomsAdaptor
 
 import sys
-import os
 
-sys.path.append(
-    os.path.abspath(
-        os.path.join(
-            os.path.dirname(__file__), "../../mat-electrochemical-window/scripts"
-        )
-    )
+sys.path.insert(
+    0,
+    str(Path(__file__).resolve().parents[2] / "mat-electrochemical-window" / "scripts"),
 )
-try:
-    from calculate_ecw import get_electrochemical_window
-except ImportError:
-    get_electrochemical_window = None
+from calculate_ecw import DEFAULT_HULL_TOLERANCE_MEV, window_for_entries  # noqa: E402
 
 
 def load_relaxed_energies(
@@ -141,18 +135,25 @@ def _load_single_entry(material_dir: Path, entry_id: str) -> ComputedEntry:
 
 def compute_hull_analysis(
     entries: List[ComputedEntry],
-    target_formula: str,
+    target_formula: str | None = None,
     calculate_ecw: bool = False,
     mobile_ion: str = "Li",
+    target_id: str | None = None,
+    pseudo_stability: bool = False,
 ) -> Dict:
     """
     Construct phase diagram and compute E_hull for target material.
 
     Args:
         entries: List of ComputedEntry objects
-        target_formula: Chemical formula of target material
+        target_formula: Formula of the target; the lowest-energy entry of that
+            formula is used. Ignored when target_id is given.
         calculate_ecw: Whether to calculate electrochemical window
         mobile_ion: The mobile ion for ECW calculation
+        target_id: entry_id of the exact structure to evaluate (e.g. "target"
+            for a structure passed to query_mp_hull.py --target_structure)
+        pseudo_stability: Shift a metastable target onto the hull for the ECW
+            (Zhu et al. 2015 convention) instead of reporting no window
 
     Returns:
         Dictionary with stability analysis results
@@ -165,24 +166,38 @@ def compute_hull_analysis(
     # Build phase diagram
     pd = PhaseDiagram(entries)
 
-    # Find target entry
-    target_comp = Composition(target_formula)
-    target_entry = None
-
-    for entry in entries:
-        if entry.composition.reduced_formula == target_comp.reduced_formula:
-            target_entry = entry
-            break
-
-    if not target_entry:
-        raise ValueError(f"Target material {target_formula} not found in entries")
+    # Find target entry: the exact structure if an ID is given, otherwise the
+    # lowest-energy polymorph of the formula.
+    if target_id is not None:
+        matches = [e for e in entries if e.entry_id == target_id]
+        if len(matches) != 1:
+            raise ValueError(
+                f"Expected one entry with id {target_id!r}, found {len(matches)}"
+            )
+        target_entry = matches[0]
+        target_formula = target_entry.composition.reduced_formula
+    else:
+        target_comp = Composition(target_formula)
+        matches = [
+            e
+            for e in entries
+            if e.composition.reduced_formula == target_comp.reduced_formula
+        ]
+        if not matches:
+            raise ValueError(f"Target material {target_formula} not found in entries")
+        target_entry = min(matches, key=lambda e: e.energy_per_atom)
+        if len(matches) > 1:
+            print(
+                f"{len(matches)} entries have formula {target_comp.reduced_formula}; using the lowest-energy "
+                f"one ({target_entry.entry_id}). Pass --target_id to evaluate a specific structure."
+            )
 
     # Calculate E_hull
     e_hull = pd.get_e_above_hull(target_entry) * 1000  # Convert to meV/atom
     decomp = pd.get_decomposition(target_entry.composition)
 
     # Get stability assessment
-    if e_hull < 1e-6:  # Numerically zero
+    if e_hull <= DEFAULT_HULL_TOLERANCE_MEV:  # numerically on the hull
         stability = "STABLE"
         assessment = "On the convex hull - thermodynamically stable"
     elif e_hull <= 50:
@@ -198,6 +213,7 @@ def compute_hull_analysis(
         decomp_products.append({"phase": phase.reduced_formula, "fraction": amount})
 
     results = {
+        "target_id": target_entry.entry_id,
         "target_formula": target_formula,
         "energy_above_hull_meV": e_hull,
         "stability": stability,
@@ -207,21 +223,33 @@ def compute_hull_analysis(
     }
 
     # Calculate ECW if requested
-    if calculate_ecw and get_electrochemical_window is not None:
+    if calculate_ecw:
         print(f"\nCalculating Electrochemical Window vs {mobile_ion}/{mobile_ion}+...")
-        # If metastable, force onto hull for pseudo-stability calculations
-        ecw_entry = target_entry
-        hull_e = pd.get_hull_energy(target_entry.composition)
-        if target_entry.energy > hull_e:
-            ecw_entry = ComputedEntry(target_entry.composition, hull_e - 1e-5)
-
-        v_red, v_ox = get_electrochemical_window(ecw_entry, pd, mobile_ion)
-        results["v_red"] = v_red
-        results["v_ox"] = v_ox
-        results["ecw"] = f"[{v_red:.2f} V, {v_ox:.2f} V]"
-        print(f"V_red: {v_red:.2f} V")
-        print(f"V_ox:  {v_ox:.2f} V")
-        print(f"ECW:   [{v_red:.2f} V, {v_ox:.2f} V]")
+        ecw = window_for_entries(entries, target_entry, mobile_ion, pseudo_stability)
+        results["ecw"] = {
+            key: ecw[key]
+            for key in (
+                "reduction_voltage_V",
+                "oxidation_voltage_V",
+                "window_width_V",
+                "reduction_products",
+                "oxidation_products",
+                "pseudo_stability",
+            )
+        }
+        if ecw["reduction_voltage_V"] is None:
+            print(
+                "No equilibrium window: the target is above the hull (see --pseudo_stability)."
+            )
+        else:
+            tag = " [pseudo-stability]" if ecw["pseudo_stability"] else ""
+            print(
+                f"ECW: [{ecw['reduction_voltage_V']:.3f}, {ecw['oxidation_voltage_V']:.3f}] V{tag}"
+            )
+            print(
+                f"  reduction products: {', '.join(ecw['reduction_products']) or '(none)'}"
+            )
+            print(f"  oxidation products: {', '.join(ecw['oxidation_products'])}")
 
     # Print results
     print(f"Target Material: {target_formula}")
@@ -253,8 +281,14 @@ def main():
         required=True,
         help="Directory containing relaxed/<material_id>/ subdirectories",
     )
-    parser.add_argument(
-        "--target_material", required=True, help="Chemical formula of target material"
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument(
+        "--target_id",
+        help='ID (relaxed/ subdirectory name) of the exact structure to evaluate, e.g. "target"',
+    )
+    target.add_argument(
+        "--target_material",
+        help="Chemical formula of the target; its lowest-energy polymorph is evaluated",
     )
     parser.add_argument(
         "--output", default="stability_analysis.json", help="Output JSON file"
@@ -268,6 +302,11 @@ def main():
         "--mobile_ion",
         default="Li",
         help="Mobile ion for ECW calculation (default: Li)",
+    )
+    parser.add_argument(
+        "--pseudo_stability",
+        action="store_true",
+        help="For a metastable target, compute the ECW with its energy shifted onto the hull (Zhu et al. 2015)",
     )
 
     args = parser.parse_args()
@@ -298,6 +337,8 @@ def main():
             args.target_material,
             calculate_ecw=args.calculate_ecw,
             mobile_ion=args.mobile_ion,
+            target_id=args.target_id,
+            pseudo_stability=args.pseudo_stability,
         )
     except Exception as e:
         print(f"\n⚠️  ERROR: {e}")

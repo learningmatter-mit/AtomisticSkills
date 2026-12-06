@@ -1,0 +1,28 @@
+{
+  "target_id": "target",
+  "target_formula": "Li3InCl6",
+  "energy_above_hull_meV": 0.0,
+  "stability": "STABLE",
+  "assessment": "On the convex hull - thermodynamically stable",
+  "decomposition_products": [
+    {
+      "phase": "Li3InCl6",
+      "fraction": 1.0
+    }
+  ],
+  "num_phases_on_hull": 16,
+  "ecw": {
+    "reduction_voltage_V": 2.439453005790707,
+    "oxidation_voltage_V": 3.804332971572877,
+    "window_width_V": 1.36487996578217,
+    "reduction_products": [
+      "InCl2",
+      "LiCl"
+    ],
+    "oxidation_products": [
+      "Cl2",
+      "InCl3"
+    ],
+    "pseudo_stability": false
+  }
+}

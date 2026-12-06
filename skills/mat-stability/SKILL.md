@@ -39,29 +39,34 @@ To determine the thermodynamic stability of a material at 0K by computing the en
 
     [^1]: Kingsbury, R. et al. "Performance comparison of r2SCAN and SCAN metaGGA density functionals for solid materials via an automated, high-throughput computational workflow" *Physical Review Materials* **6**, 013801 (2022). [DOI: 10.1103/PhysRevMaterials.6.013801](https://doi.org/10.1103/PhysRevMaterials.6.013801)
 
-2.  **Query Materials Project Hull**: Retrieve all structures on the convex hull in the target material's chemical space.
+2.  **Query Materials Project Hull**: Retrieve the competing phases in the target material's chemical space.
     ```bash
     ${CLAUDE_SKILL_DIR}/../../venv/run cpu python ${CLAUDE_SKILL_DIR}/scripts/query_mp_hull.py \
         --formula "Li-Fe-P-O" \
-        --target "LiFePO4" \
+        --target_structure LiFePO4_candidate.cif \  # optional: the exact structure to evaluate
         --thermo_type "R2SCAN" \
+        --max_e_above_hull 0.1 \                    # eV/atom above MP's hull (default 0: MP-stable only)
         --output hull_structures/
     ```
 
     This script will:
-    - Query Materials Project for all stable phases in the chemical space (including all subsystems)
-    - Download structures on the convex hull (ground state phases)
-    - Filter by level of theory (e.g., GGA/GGA+U or R2SCAN) to ensure consistency
-    - Save the target material and all competing phases
-    - Output a `hull_entries.json` manifest
+    - Query Materials Project for every entry in the chemical space (all elemental, binary, ... subsystems)
+    - Keep the phases within `--max_e_above_hull` of Materials Project's own hull
+    - Save one CIF per phase, plus `target.cif` for `--target_structure` (other polymorphs stay as competitors)
+    - Write `hull_structures/hull_entries.json`
+
+    Without network access, `--snapshot <file>` reads a local export of MP entries (a monty JSON list of
+    `ComputedStructureEntry`, as returned by `MPRester.get_entries_in_chemsys`) instead of querying;
+    `--save_snapshot <file>` writes such an export during a live query. A snapshot covering a larger
+    chemical system is cut to `--formula`.
 
 3.  **Relax All Structures**: Perform structural relaxation on all hull structures using the same MLIP.
     ```bash
     # (if using MatGL)
+    matgl.load_model(model_name="TensorNet-MatPES-r2SCAN-v2025.1-PES")
     matgl.relax_structure(
         structure_data="hull_structures/",  # Pass directory containing all CIF files
         relax_cell=True,
-        model_name="TensorNet-MatPES-r2SCAN-v2025.1-PES",
         fmax=0.02,
         steps=500,
         output_dir="relaxed/"
@@ -78,9 +83,9 @@ To determine the thermodynamic stability of a material at 0K by computing the en
 4.  **Construct Convex Hull & Calculate Stability**: Build a pymatgen phase diagram using the relaxed energies.
     ```bash
     ${CLAUDE_SKILL_DIR}/../../venv/run cpu python ${CLAUDE_SKILL_DIR}/scripts/compute_ehull.py \
-        --hull_manifest hull_entries.json \
+        --hull_manifest hull_structures/hull_entries.json \
         --relaxed_dir relaxed/ \
-        --target_material LiFePO4 \
+        --target_id target \          # the --target_structure; or --target_material LiFePO4 for its lowest polymorph
         --calculate_ecw \
         --mobile_ion Li \
         --output stability_analysis.json
@@ -91,7 +96,7 @@ To determine the thermodynamic stability of a material at 0K by computing the en
     - Create `ComputedEntry` objects for pymatgen
     - Construct the convex hull using `PhaseDiagram`
     - Calculate $E_{hull}$ for the target material
-    - (Optional) If `--calculate_ecw` is provided, calculate the intrinsic Electrochemical Stability Window ($V_{red}$ and $V_{ox}$) against the specified `--mobile_ion`.
+    - (Optional) If `--calculate_ecw` is provided, calculate the intrinsic Electrochemical Stability Window ($V_{red}$, $V_{ox}$ and the decomposition products at each limit) against the specified `--mobile_ion`. A metastable target has no equilibrium window unless `--pseudo_stability` is passed; see [mat-electrochemical-window](../mat-electrochemical-window/SKILL.md).
 
 5.  **Interpret Stability**: Assess the thermodynamic stability based on $E_{hull}$ (energy above hull in meV/atom):
     - **$E_{hull} = 0$ meV/atom**: **STABLE** - On the convex hull, thermodynamically stable
@@ -107,7 +112,6 @@ To determine the thermodynamic stability of a material at 0K by computing the en
 # Step 1: Query Materials Project hull in Li-P-S space
 ${CLAUDE_SKILL_DIR}/../../venv/run cpu python ${CLAUDE_SKILL_DIR}/scripts/query_mp_hull.py \
     --formula "Li-P-S" \
-    --target "Li3PS4" \
     --thermo_type "R2SCAN" \
     --output hull_structures/
 
@@ -123,7 +127,7 @@ matgl.relax_structure(
 
 # Step 3: Compute Integrated Stability and ECW
 ${CLAUDE_SKILL_DIR}/../../venv/run cpu python ${CLAUDE_SKILL_DIR}/scripts/compute_ehull.py \
-    --hull_manifest hull_entries.json \
+    --hull_manifest hull_structures/hull_entries.json \
     --relaxed_dir relaxed/ \
     --target_material Li3PS4 \
     --calculate_ecw \
@@ -139,7 +143,9 @@ We also provide a stored record of this example run in `examples/li3ps4_stabilit
 - **Level of Theory**: Use r2SCAN-trained foundation potentials (e.g., `MACE-MH-1 matpes_r2scan`) for better accuracy and consistency with Materials Project.
 - **Convergence Criterion**: Use `fmax ≤ 0.02 eV/Å` for all relaxations. Inconsistent convergence criteria will introduce systematic errors.
 - **Chemical Space**: The query must include ALL elements in the target material. For example, for LiFePO4, query "Li-Fe-P-O" not just "Li-Fe-P".
-- **Hull Completeness**: Ensure all competing phases are included. Missing hull phases will lead to underestimated E_hull (false negatives for instability).
+- **Hull Completeness**: Ensure all competing phases are included. Missing hull phases will lead to underestimated E_hull (false negatives for instability). A phase above Materials Project's DFT hull can still be on the MLIP hull; when the MLIP hull is the quantity of interest, raise `--max_e_above_hull` (0.1 eV/atom, or `inf` for every phase).
+- **Never Mix Energy Sources**: Do not combine Materials Project DFT energies (which include GGA/GGA+U/r2SCAN mixing corrections) with MLIP energies in one phase diagram. Use the MP structures as starting points and recompute every phase, target included, with the MLIP.
+- **Exact Target**: `--target_material` selects the lowest-energy entry of a formula; use `--target_structure` with `--target_id target` to evaluate a particular structure.
 - **Hull Reuse**: If calculating the stability of multiple different structures in the same chemical space, we should reuse the hull instead of relaxing them again.
 - **Stability Thresholds**:
   - $E_{hull} = 0$ meV/atom: **Stable**
