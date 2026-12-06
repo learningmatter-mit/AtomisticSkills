@@ -1,4 +1,5 @@
 {
+  "target_id": "mp-985583",
   "target_formula": "Li3PS4",
   "energy_above_hull_meV": 0.0,
   "stability": "STABLE",
@@ -6,11 +7,22 @@
   "decomposition_products": [
     {
       "phase": "Li3PS4",
-      "fraction": 1.0
+      "fraction": 1.0000000000000002
     }
   ],
-  "num_phases_on_hull": 9,
-  "v_red": 0.6254337628682456,
-  "v_ox": 2.2313351233800263,
-  "ecw": "[0.63 V, 2.23 V]"
+  "num_phases_on_hull": 11,
+  "ecw": {
+    "reduction_voltage_V": 1.9090244474865137,
+    "oxidation_voltage_V": 2.599526325861612,
+    "window_width_V": 0.6905018783750982,
+    "reduction_products": [
+      "Li2S",
+      "P"
+    ],
+    "oxidation_products": [
+      "P2S5",
+      "S"
+    ],
+    "pseudo_stability": false
+  }
 }

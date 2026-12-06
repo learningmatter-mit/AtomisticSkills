@@ -1,0 +1,172 @@
+[
+ {
+  "id": "mp-10173",
+  "formula": "Li2",
+  "energy_eV": -3.829162836074829
+ },
+ {
+  "id": "mp-1018134",
+  "formula": "Li3",
+  "energy_eV": -5.743757724761963
+ },
+ {
+  "id": "mp-1055994",
+  "formula": "In",
+  "energy_eV": -2.573533296585083
+ },
+ {
+  "id": "mp-1063005",
+  "formula": "Li3",
+  "energy_eV": -5.707964897155762
+ },
+ {
+  "id": "mp-1079408",
+  "formula": "In4Li5",
+  "energy_eV": -22.362152099609375
+ },
+ {
+  "id": "mp-1184478",
+  "formula": "In",
+  "energy_eV": -2.574131965637207
+ },
+ {
+  "id": "mp-1184502",
+  "formula": "In3",
+  "energy_eV": -7.721075057983398
+ },
+ {
+  "id": "mp-1184511",
+  "formula": "In4",
+  "energy_eV": -10.294729232788086
+ },
+ {
+  "id": "mp-1184693",
+  "formula": "In29",
+  "energy_eV": -74.38867950439453
+ },
+ {
+  "id": "mp-1185319",
+  "formula": "Cl2Li2",
+  "energy_eV": -14.832574844360352
+ },
+ {
+  "id": "mp-1212122",
+  "formula": "Cl16In8",
+  "energy_eV": -73.9204330444336
+ },
+ {
+  "id": "mp-135",
+  "formula": "Li",
+  "energy_eV": -1.914786458015442
+ },
+ {
+  "id": "mp-21293",
+  "formula": "In2Li3",
+  "energy_eV": -12.293846130371094
+ },
+ {
+  "id": "mp-22460",
+  "formula": "In2Li2",
+  "energy_eV": -10.042136192321777
+ },
+ {
+  "id": "mp-22848",
+  "formula": "Cl4",
+  "energy_eV": -7.246252536773682
+ },
+ {
+  "id": "mp-22905",
+  "formula": "Cl4Li4",
+  "energy_eV": -29.348228454589844
+ },
+ {
+  "id": "mp-23276",
+  "formula": "Cl32In32",
+  "energy_eV": -193.18789672851562
+ },
+ {
+  "id": "mp-28112",
+  "formula": "Cl18In10",
+  "energy_eV": -85.83555603027344
+ },
+ {
+  "id": "mp-28730",
+  "formula": "Cl36In28",
+  "energy_eV": -195.97320556640625
+ },
+ {
+  "id": "mp-31324",
+  "formula": "In2Li4",
+  "energy_eV": -14.470484733581543
+ },
+ {
+  "id": "mp-51",
+  "formula": "Li",
+  "energy_eV": -1.9145886898040771
+ },
+ {
+  "id": "mp-510430",
+  "formula": "In6Li26",
+  "energy_eV": -71.44499206542969
+ },
+ {
+  "id": "mp-567337",
+  "formula": "Li8",
+  "energy_eV": -15.316065788269043
+ },
+ {
+  "id": "mp-570778",
+  "formula": "Cl16",
+  "energy_eV": -28.439208984375
+ },
+ {
+  "id": "mp-571555",
+  "formula": "Cl2In2",
+  "energy_eV": -12.021852493286133
+ },
+ {
+  "id": "mp-85",
+  "formula": "In",
+  "energy_eV": -2.573744773864746
+ },
+ {
+  "id": "mp-862983",
+  "formula": "Cl6In2",
+  "energy_eV": -23.91783332824707
+ },
+ {
+  "id": "mp-863027",
+  "formula": "In3Li",
+  "energy_eV": -10.204978942871094
+ },
+ {
+  "id": "mp-867226",
+  "formula": "InLi3",
+  "energy_eV": -9.328324317932129
+ },
+ {
+  "id": "mp-973111",
+  "formula": "In2",
+  "energy_eV": -5.147363662719727
+ },
+ {
+  "id": "mp-973748",
+  "formula": "In3Li",
+  "energy_eV": -10.185691833496094
+ },
+ {
+  "id": "mp-976055",
+  "formula": "InLi3",
+  "energy_eV": -9.328307151794434
+ },
+ {
+  "id": "mp-976411",
+  "formula": "Li4",
+  "energy_eV": -7.6583571434021
+ },
+ {
+  "id": "target",
+  "formula": "Cl36In6Li18",
+  "energy_eV": -207.3057861328125
+ }
+]

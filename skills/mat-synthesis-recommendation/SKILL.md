@@ -53,7 +53,7 @@ Cross-check the recommended precursors with other skills:
 # Check if target material is thermodynamically stable
 # See: ../mat-stability/SKILL.md
 ${CLAUDE_SKILL_DIR}/../../venv/run cpu python ${CLAUDE_SKILL_DIR}/../mat-stability/scripts/query_mp_hull.py \
-    --formula "Li-Fe-P-O" --target "LiFePO4" --output hull_structures/
+    --formula "Li-Fe-P-O" --output hull_structures/
 
 # Calculate formation energy to verify synthesizability
 # Energy above hull (E_hull) < 0.1 eV/atom indicates likely synthesizability

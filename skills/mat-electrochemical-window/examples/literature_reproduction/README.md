@@ -13,7 +13,7 @@ Run the automated reproduction script directly from the project root:
 
 ```bash
 export MP_API_KEY=\"your_api_key_here\" # Ensure your environment has MP access
-venv/run cpu python skills/mat-electrochemical-window/scripts/reproduce_table1.py
+venv/run cpu python skills/mat-electrochemical-window/examples/literature_reproduction/reproduce_table1.py
 ```
 
 ## Expected Output
